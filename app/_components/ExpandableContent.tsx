@@ -1,17 +1,16 @@
 "use client";
 
-import React, {useEffect, useRef, useState} from "react";
+import React, {ReactNode, useEffect, useRef, useState} from "react";
 import {CardContent, CardFooter} from "@/components/ui/card";
 import {Button} from "@/components/ui/button";
 import {ChevronDown} from "lucide-react";
-import Markdown from "@/app/_components/Markdown";
 import "./ExpandableContent.css";
 
 interface ExpandableContentProps {
-    markdown: string;
+    children: ReactNode;
 }
 
-const ExpandableContent = ({markdown}: ExpandableContentProps) => {
+const ExpandableContent = ({children}: ExpandableContentProps) => {
     const [expanded, setExpanded] = useState(false);
     const [contentHeight, setContentHeight] = useState(0);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -22,7 +21,7 @@ const ExpandableContent = ({markdown}: ExpandableContentProps) => {
             const height = contentRef.current.scrollHeight;
             setContentHeight(height);
         }
-    }, [markdown]);
+    }, [children]);
 
     const collapsedHeight = 200;
     const needsExpansion = contentHeight > collapsedHeight;
@@ -44,12 +43,7 @@ const ExpandableContent = ({markdown}: ExpandableContentProps) => {
                     <div
                         className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-card to-transparent pointer-events-none"></div>
                 )}
-                <Markdown
-                    header1ClassName={"!-mt-1"}
-                    paragraph1ClassName={"mb-4"}
-                >
-                    {markdown}
-                </Markdown>
+                {children}
             </CardContent>
             {needsExpansion && (
                 <CardFooter className={"justify-center mt-auto"}>

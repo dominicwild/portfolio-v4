@@ -3,8 +3,9 @@ import {Card} from "@/components/ui/card";
 import {ProjectData, projectsData} from "@/app/_components/projectsData";
 import * as fs from "node:fs";
 import ExpandableContent from "@/app/_components/ExpandableContent";
+import Markdown from "@/app/_components/Markdown";
 import {Button} from "@/components/ui/button";
-import {SiGithub} from "@icons-pack/react-simple-icons";
+import {GitHubIcon} from "@/app/_components/GitHubIcon";
 import Link from "next/link";
 import {ExternalLink} from "lucide-react";
 import {PopoutCard} from "@/app/_components/PopoutCard";
@@ -14,7 +15,7 @@ const GitHubButton = ({link}: { link: string }) => {
     return (
         <Button asChild className={"bg-[#181717] hover:bg-[#24292e] cursor-pointer"}>
             <Link href={link} target={"_blank"}>
-                <SiGithub/>
+                <GitHubIcon/>
                 Repo
                 <ExternalLink className={"ml-2"}/>
             </Link>
@@ -57,7 +58,11 @@ const Project = ({project}: { project: ProjectData }) => {
             <div className={"text-sm text-gray-500 px-6 italic"}>
                 {dateString}
             </div>
-            <ExpandableContent markdown={markdown}/>
+            <ExpandableContent>
+                <Markdown header1ClassName={"!-mt-1"} paragraph1ClassName={"mb-4"}>
+                    {markdown}
+                </Markdown>
+            </ExpandableContent>
             <div className={"px-6 flex gap-x-2"}>
                 {buttons}
             </div>

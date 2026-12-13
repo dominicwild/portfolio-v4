@@ -1,11 +1,26 @@
 "use client"
 import {motion} from "motion/react";
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {useOverlay} from "@/app/_components/OverlayContext";
 
 export const PopoutCard = ({imageUrl}: { imageUrl: string }) => {
     const [isPopout, setIsPopout] = useState(false);
+    const [shouldLoad, setShouldLoad] = useState(false);
+    const cardRef = useRef<HTMLDivElement>(null);
     const overlay = useOverlay();
+
+    useEffect(() => {
+        const card = cardRef.current;
+        if (!card) return;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                setShouldLoad(true);
+                observer.disconnect();
+            }
+        }, {rootMargin: "200px 0px"});
+        observer.observe(card);
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         overlay.addOnHideCallback(() => {
@@ -13,6 +28,7 @@ export const PopoutCard = ({imageUrl}: { imageUrl: string }) => {
         })
     }, [setIsPopout])
 
+    const image = <img src={imageUrl} loading="lazy" className="object-cover w-full h-full"/>;
     let imageToRender = <></>
 
     if (!isPopout) {
@@ -22,17 +38,14 @@ export const PopoutCard = ({imageUrl}: { imageUrl: string }) => {
                     data-slot="card-image"
                     className={"w-full overflow-hidden rounded-t-xl h-[20rem]"}
                 >
-                    <img
-                        src={imageUrl}
-                        className="object-cover w-full h-full"
-                    />
+                    {shouldLoad ? image : <noscript>{image}</noscript>}
                 </div>
             </motion.div>
         )
     }
 
     return (
-        <div className={"relative group"} onClick={() => {
+        <div ref={cardRef} className={"relative group"} onClick={() => {
             setIsPopout(true)
             overlay.show(
                 <motion.div

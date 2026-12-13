@@ -3,7 +3,7 @@
 import React, {useEffect, useState} from 'react';
 import IsometricMaze from "@/app/_components/IsometricMaze";
 import {Button} from "@/components/ui/button";
-import {SiGithub} from "@icons-pack/react-simple-icons";
+import {GitHubIcon} from "@/app/_components/GitHubIcon";
 import Link from "next/link";
 import {LinkedinIcon} from "lucide-react";
 
@@ -25,7 +25,7 @@ const HeroBanner = ({heightPercent}: { heightPercent: number }) => {
     const buttonSizeClass = "h-14 w-14"
 
     return (
-        <div className={"relative"}>
+        <div className={"relative"} style={{height: height > 0 ? height : `${heightPercent}vh`}}>
             <div className={"absolute w-full h-full bg-black opacity-30"}>
             </div>
             <div className={"absolute w-full h-full flex justify-center items-center text-white flex-col"}>
@@ -39,12 +39,12 @@ const HeroBanner = ({heightPercent}: { heightPercent: number }) => {
                 {/*    {new Date().getFullYear() - 2019} years experience in the industry*/}
                 {/*</h3>*/}
                 <div className={"flex gap-x-2 mt-2"}>
-                    <Button asChild className={`rounded-full ${buttonSizeClass} bg-transparent border !p-0`}>
+                    <Button asChild className={`rounded-full ${buttonSizeClass} bg-transparent border !p-0 cursor-pointer`}>
                         <Link href={"https://github.com/dominicwild/"} target={"_blank"}>
-                            <SiGithub className={"!h-8 !w-8"}/>
+                            <GitHubIcon className={"!h-8 !w-8"}/>
                         </Link>
                     </Button>
-                    <Button asChild className={`rounded-full ${buttonSizeClass} bg-transparent border !p-0`}>
+                    <Button asChild className={`rounded-full ${buttonSizeClass} bg-transparent border !p-0 cursor-pointer`}>
                         <Link href={"https://www.linkedin.com/in/dominic-wild-563576178/"} target={"_blank"}>
                             <LinkedinIcon className={"!h-8 !w-8"}/>
                         </Link>
