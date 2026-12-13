@@ -16,15 +16,12 @@ const ExpandableContent = ({children}: ExpandableContentProps) => {
     const contentRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const measure = () => {
-            if (contentRef.current) {
-                setContentHeight(contentRef.current.scrollHeight);
-            }
-        };
-        measure();
-        window.addEventListener("resize", measure);
-        return () => window.removeEventListener("resize", measure);
-    }, []);
+        if (contentRef.current) {
+            // Scroll height gets full height of content, even the part that's not visible
+            const height = contentRef.current.scrollHeight;
+            setContentHeight(height);
+        }
+    }, [children]);
 
     const collapsedHeight = 200;
     const needsExpansion = contentHeight > collapsedHeight;

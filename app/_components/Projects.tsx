@@ -54,7 +54,7 @@ const Project = ({project}: { project: ProjectData }) => {
 
     return (
         <Card className={"lg:w-[31%] md:w-[45%] sm:w-full w-full flex flex-col gap-y-2"} key={project.descriptionFile}>
-            <PopoutCard media={project.media}/>
+            <PopoutCard imageUrl={project.image}/>
             <div className={"text-sm text-gray-500 px-6 italic"}>
                 {dateString}
             </div>

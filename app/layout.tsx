@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import {Montserrat} from "next/font/google";
 import "./globals.css";
 import {OverlayProvider} from "@/app/_components/OverlayContext";
+import {AnimatePresence} from "motion/react";
 import {Analytics} from "@vercel/analytics/next";
 import {VisitTracker} from "@/app/_components/visit-tracker";
 
@@ -27,9 +28,11 @@ export default function RootLayout({children,}: Readonly<{
         <body
             className={`${montserrat.className} antialiased`}
         >
-        <OverlayProvider>
-            {children}
-        </OverlayProvider>
+        <AnimatePresence>
+            <OverlayProvider>
+                {children}
+            </OverlayProvider>
+        </AnimatePresence>
         <VisitTracker privatePaths={[]}/>
         </body>
 

@@ -174,13 +174,10 @@ const NeonIsometricMaze = ({height, width}: MazeProps) => {
         observer.observe(canvas)
         document.addEventListener("visibilitychange", syncAnimationToVisibility)
         window.addEventListener("resize", handleResize)
-        const initialDrawId = requestAnimationFrame(() => {
-            if (!disposed) drawMaze()
-        })
+        drawMaze()
 
         return () => {
             disposed = true
-            cancelAnimationFrame(initialDrawId)
             observer.disconnect()
             document.removeEventListener("visibilitychange", syncAnimationToVisibility)
             window.removeEventListener("resize", handleResize)
