@@ -180,6 +180,19 @@ test("expanded project descriptions are not clipped after resize, rotation, or d
     }
 });
 
+test("/_next/image does not proxy arbitrary cdn.jsdelivr.net URLs", async ({request}) => {
+    const urls = [
+        "https://cdn.jsdelivr.net/gh/arbitrary-user/any-repo@main/image.png",
+        "https://cdn.jsdelivr.net/npm/any-package@1.0.0/image.png",
+    ];
+
+    for (const targetUrl of urls) {
+        const response = await request.get(`/_next/image?url=${encodeURIComponent(targetUrl)}`);
+        const body = await response.text();
+        expect(response.status(), `Unexpected response body: ${body}`).toBe(404);
+    }
+});
+
 test.describe("dark colour scheme", () => {
     test.use({colorScheme: "dark"});
 
