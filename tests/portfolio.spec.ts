@@ -180,6 +180,26 @@ test("expanded project descriptions are not clipped after resize, rotation, or d
     }
 });
 
+test("pressing Escape closes the enlarged image overlay", async ({page}) => {
+    await page.goto("/");
+    const firstCard = page.locator('[data-slot="card"]').first();
+    const cardImage = firstCard.locator("img");
+    const enlarged = page.locator('img[class*="max-h-[80vh]"]');
+
+    await firstCard.getByText("View Content", {exact: true}).click();
+    await expect(enlarged).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(enlarged).toHaveCount(0);
+    await expect(cardImage).toBeVisible();
+
+    await firstCard.getByText("View Content", {exact: true}).click();
+    await expect(enlarged).toBeVisible();
+    await enlarged.click();
+    await page.keyboard.press("Escape");
+    await expect(enlarged).toHaveCount(0);
+    await expect(cardImage).toBeVisible();
+});
+
 test("hero banner updates its height and keeps title and links unclipped after rotation or resize", async ({browser}) => {
     // Portrait phone rotated to landscape
     {
