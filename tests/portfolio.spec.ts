@@ -92,3 +92,59 @@ test.describe("without JavaScript", () => {
         }
     });
 });
+
+test.describe("dark colour scheme", () => {
+    test.use({colorScheme: "dark"});
+
+    test("Read More and Show Less buttons remain readable under prefers-color-scheme: dark", async ({page}) => {
+        await page.goto("/");
+        const readMoreButtons = page.getByRole("button", {name: "Read More"});
+        await expect(readMoreButtons).toHaveCount(images.length);
+
+        const measureContrast = async (buttonLocator: ReturnType<typeof page.getByRole>) => {
+            return buttonLocator.evaluateAll((buttons) => {
+                const toRgb = (cssColor: string) => {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = 1;
+                    canvas.height = 1;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) throw new Error("2D canvas context unavailable");
+                    ctx.fillStyle = cssColor;
+                    ctx.fillRect(0, 0, 1, 1);
+                    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+                    return {r, g, b};
+                };
+                const luminance = ({r, g, b}: { r: number; g: number; b: number }) => {
+                    const [rs, gs, bs] = [r, g, b].map((v) => {
+                        const s = v / 255;
+                        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+                    });
+                    return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+                };
+                return buttons.map((button) => {
+                    const style = getComputedStyle(button);
+                    const bg = toRgb(style.backgroundColor);
+                    const fg = toRgb(style.color);
+                    const lighter = Math.max(luminance(bg), luminance(fg));
+                    const darker = Math.min(luminance(bg), luminance(fg));
+                    return {
+                        bg: `rgb(${bg.r}, ${bg.g}, ${bg.b})`,
+                        fg: `rgb(${fg.r}, ${fg.g}, ${fg.b})`,
+                        contrastRatio: Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2)),
+                    };
+                });
+            });
+        };
+
+        const readMoreContrasts = await measureContrast(readMoreButtons);
+        for (const entry of readMoreContrasts) {
+            expect(entry.contrastRatio).toBeGreaterThanOrEqual(4.5);
+        }
+
+        await readMoreButtons.first().click();
+        const showLessButton = page.getByRole("button", {name: "Show Less"});
+        await expect(showLessButton).toBeVisible();
+        const showLessContrasts = await measureContrast(showLessButton);
+        expect(showLessContrasts[0].contrastRatio).toBeGreaterThanOrEqual(4.5);
+    });
+});
