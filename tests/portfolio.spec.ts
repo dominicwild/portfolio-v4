@@ -180,6 +180,43 @@ test("expanded project descriptions are not clipped after resize, rotation, or d
     }
 });
 
+test("project card action buttons stay within card borders across tablet, small-laptop, and narrow-phone widths", async ({browser}) => {
+    for (const viewport of [
+        {width: 1024, height: 768},
+        {width: 768, height: 1024},
+        {width: 320, height: 640},
+    ]) {
+        const context = await browser.newContext({viewport});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page);
+            await page.goto("/", {waitUntil: "networkidle"});
+
+            const overflows = await page.locator('[data-slot="card"]').evaluateAll((cards) =>
+                cards.flatMap((card) => {
+                    const cardRect = card.getBoundingClientRect();
+                    const title = card.querySelector("h1")?.textContent ?? "";
+                    const actionLinks = Array.from(card.querySelectorAll('a[data-slot="button"]'));
+                    return actionLinks
+                        .map((link) => {
+                            const rect = link.getBoundingClientRect();
+                            return {
+                                title,
+                                label: link.textContent?.trim() ?? "",
+                                overflowRightPx: Number((rect.right - cardRect.right).toFixed(2)),
+                            };
+                        })
+                        .filter((entry) => entry.overflowRightPx > 0);
+                })
+            );
+
+            expect(overflows, `Overflow at ${viewport.width}x${viewport.height}`).toEqual([]);
+        } finally {
+            await context.close();
+        }
+    }
+});
+
 test("/_next/image does not proxy arbitrary cdn.jsdelivr.net URLs", async ({request}) => {
     const urls = [
         "https://cdn.jsdelivr.net/gh/arbitrary-user/any-repo@main/image.png",

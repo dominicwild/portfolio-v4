@@ -63,7 +63,7 @@ const Project = ({project}: { project: ProjectData }) => {
                     {markdown}
                 </Markdown>
             </ExpandableContent>
-            <div className={"px-6 flex gap-x-2"}>
+            <div className={"px-6 flex flex-wrap gap-2"}>
                 {buttons}
             </div>
         </Card>
