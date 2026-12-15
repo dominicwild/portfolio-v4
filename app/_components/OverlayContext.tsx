@@ -7,7 +7,6 @@ import React, {
     ReactNode,
     useEffect,
     useMemo,
-    KeyboardEventHandler,
     ReactElement,
 } from "react";
 import {createPortal} from "react-dom";
@@ -50,11 +49,16 @@ export const OverlayProvider = ({children}: { children: ReactNode }) => {
         }
     }, [onHideCallbacks, setOnHideCallbacks])
 
-    const onKeyDownHandler: KeyboardEventHandler<HTMLDivElement> = (e) => {
-        if (e.key === "Escape") {
-            values.hide()
-        }
-    }
+    useEffect(() => {
+        if (!content) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                values.hide();
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [content, values]);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- document.body only exists after mount
@@ -71,7 +75,7 @@ export const OverlayProvider = ({children}: { children: ReactNode }) => {
                 exit={{opacity: 0}}
                 transition={{duration: 0.3}}
             >
-                <div onClick={values.hide} onKeyDown={onKeyDownHandler} className="absolute inset-0"/>
+                <div onClick={values.hide} className="absolute inset-0"/>
                 <div className="relative z-10">{content}</div>
             </motion.div>
         )
