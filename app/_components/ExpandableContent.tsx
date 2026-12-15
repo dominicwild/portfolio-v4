@@ -10,40 +10,63 @@ interface ExpandableContentProps {
     children: ReactNode;
 }
 
+const COLLAPSED_HEIGHT = 200;
+
 const ExpandableContent = ({children}: ExpandableContentProps) => {
     const [expanded, setExpanded] = useState(false);
     const [contentHeight, setContentHeight] = useState(0);
     const contentRef = useRef<HTMLDivElement>(null);
+    const innerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (contentRef.current) {
-            // Scroll height gets full height of content, even the part that's not visible
-            const height = contentRef.current.scrollHeight;
-            setContentHeight(height);
-        }
+        const content = contentRef.current;
+        const inner = innerRef.current;
+        if (!content || !inner) return;
+
+        let cancelled = false;
+        const measure = () => {
+            if (cancelled) return;
+            setContentHeight(content.scrollHeight);
+        };
+
+        measure();
+
+        const observer = new ResizeObserver(measure);
+        observer.observe(inner);
+
+        void document.fonts.ready.then(measure);
+
+        return () => {
+            cancelled = true;
+            observer.disconnect();
+        };
     }, [children]);
 
-    const collapsedHeight = 200;
-    const needsExpansion = contentHeight > collapsedHeight;
+    const needsExpansion = contentHeight > COLLAPSED_HEIGHT;
 
     const toggleExpand = () => {
-        setExpanded(!expanded);
+        setExpanded((prev) => !prev);
     };
+
+    let maxHeight: string | undefined;
+    if (needsExpansion) {
+        maxHeight = expanded ? `${contentHeight}px` : `${COLLAPSED_HEIGHT}px`;
+    }
 
     return (
         <>
             <CardContent
                 ref={contentRef}
                 className={"flex-grow overflow-hidden transition-all duration-500 ease-in-out relative"}
-                style={{
-                    maxHeight: expanded ? `${contentHeight}px` : `${collapsedHeight}px`,
-                }}
+                style={{maxHeight}}
             >
                 {!expanded && needsExpansion && (
                     <div
                         className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-card to-transparent pointer-events-none"></div>
                 )}
-                {children}
+                <div ref={innerRef}>
+                    {children}
+                </div>
             </CardContent>
             {needsExpansion && (
                 <CardFooter className={"justify-center mt-auto"}>

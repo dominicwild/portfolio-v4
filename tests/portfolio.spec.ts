@@ -1,4 +1,4 @@
-import {expect, test} from "@playwright/test";
+import {expect, Locator, Page, test} from "@playwright/test";
 import path from "node:path";
 
 const cdnPrefix = "https://cdn.jsdelivr.net/gh/dominicwild/portfolio-v4@master/resources/";
@@ -8,7 +8,7 @@ const images = [
     "nlp.png", "auction_system.gif", "microbit.jpg", "krooza-small.gif", "snooker3.gif",
 ];
 
-test.beforeEach(async ({page}) => {
+async function attachLocalRoutes(page: Page, delayFontMs = 0) {
     await page.route("**/*", async route => {
         const url = route.request().url();
         if (url.startsWith(cdnPrefix)) {
@@ -18,11 +18,18 @@ test.beforeEach(async ({page}) => {
                 path: path.join(process.cwd(), "resources", filename),
             });
         } else if (new URL(url).origin === "http://127.0.0.1:36202") {
+            if (delayFontMs > 0 && url.endsWith(".woff2")) {
+                await new Promise((resolve) => setTimeout(resolve, delayFontMs));
+            }
             await route.continue();
         } else {
             await route.abort();
         }
     });
+}
+
+test.beforeEach(async ({page}) => {
+    await attachLocalRoutes(page);
 });
 
 test("cards keep original media, full-quality enlargement and expandable descriptions", async ({page}) => {
@@ -91,6 +98,86 @@ test.describe("without JavaScript", () => {
             expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
         }
     });
+
+    test("project descriptions are not clipped when JavaScript is disabled", async ({page}) => {
+        await page.goto("/");
+        const contents = page.locator('[data-slot="card-content"]');
+        await expect(contents).toHaveCount(images.length);
+        const clipped = await contents.evaluateAll((elements) =>
+            elements
+                .map((el, index) => ({index, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight}))
+                .filter(({scrollHeight, clientHeight}) => scrollHeight > clientHeight + 2)
+        );
+        expect(clipped).toEqual([]);
+    });
+});
+
+test("expanded project descriptions are not clipped after resize, rotation, or delayed font load", async ({browser}) => {
+    const assertNotClipped = async (card: Locator) => {
+        const content = card.locator('[data-slot="card-content"]');
+        await expect.poll(async () => content.evaluate((el) => el.scrollHeight - el.clientHeight), {
+            timeout: 5000,
+        }).toBeLessThanOrEqual(2);
+    };
+
+    // Delayed webfont load (hydration runs before Montserrat arrives)
+    {
+        const context = await browser.newContext({viewport: {width: 1440, height: 900}});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page, 800);
+            await page.goto("/", {waitUntil: "domcontentloaded"});
+            await expect(page.getByRole("button", {name: "Read More"}).first()).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+
+            const blogCard = page.locator('[data-slot="card"]', {hasText: "Blog Site"});
+            await blogCard.getByRole("button", {name: "Read More"}).click();
+            await assertNotClipped(blogCard);
+        } finally {
+            await context.close();
+        }
+    }
+
+    // Desktop resize narrower (both before and after expanding)
+    {
+        const context = await browser.newContext({viewport: {width: 1440, height: 900}});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page);
+            await page.goto("/", {waitUntil: "networkidle"});
+
+            const cards = page.locator('[data-slot="card"]');
+            const expandedBeforeResize = cards.nth(0);
+            await expandedBeforeResize.getByRole("button", {name: "Read More"}).click();
+            await assertNotClipped(expandedBeforeResize);
+
+            await page.setViewportSize({width: 1024, height: 900});
+            await assertNotClipped(expandedBeforeResize);
+
+            const expandedAfterResize = page.locator('[data-slot="card"]', {hasText: "Enterprise Social Network"});
+            await expandedAfterResize.getByRole("button", {name: "Read More"}).click();
+            await assertNotClipped(expandedAfterResize);
+        } finally {
+            await context.close();
+        }
+    }
+
+    // Phone rotation landscape -> portrait
+    {
+        const context = await browser.newContext({viewport: {width: 667, height: 375}});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page);
+            await page.goto("/", {waitUntil: "networkidle"});
+            await page.setViewportSize({width: 375, height: 667});
+
+            const firstCard = page.locator('[data-slot="card"]').first();
+            await firstCard.getByRole("button", {name: "Read More"}).click();
+            await assertNotClipped(firstCard);
+        } finally {
+            await context.close();
+        }
+    }
 });
 
 test.describe("dark colour scheme", () => {
