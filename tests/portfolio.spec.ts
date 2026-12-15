@@ -180,6 +180,86 @@ test("expanded project descriptions are not clipped after resize, rotation, or d
     }
 });
 
+test("hero banner updates its height and keeps title and links unclipped after rotation or resize", async ({browser}) => {
+    // Portrait phone rotated to landscape
+    {
+        const context = await browser.newContext({viewport: {width: 390, height: 844}});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page);
+            await page.goto("/", {waitUntil: "networkidle"});
+            await page.setViewportSize({width: 844, height: 390});
+
+            await expect.poll(async () => page.evaluate(() => {
+                const hero = document.querySelector("h1")?.closest("div.relative");
+                const canvas = hero?.querySelector("canvas");
+                return {
+                    heroHeight: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
+                    canvasHeight: canvas ? canvas.height : 0,
+                };
+            })).toEqual({heroHeight: 195, canvasHeight: 195});
+        } finally {
+            await context.close();
+        }
+    }
+
+    // Desktop vertical resize
+    {
+        const context = await browser.newContext({viewport: {width: 1440, height: 900}});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page);
+            await page.goto("/", {waitUntil: "networkidle"});
+            await page.setViewportSize({width: 1440, height: 450});
+
+            await expect.poll(async () => page.evaluate(() => {
+                const hero = document.querySelector("h1")?.closest("div.relative");
+                return hero ? Math.round(hero.getBoundingClientRect().height) : 0;
+            })).toBe(225);
+        } finally {
+            await context.close();
+        }
+    }
+
+    // Compact phone rotated from landscape to portrait
+    {
+        const context = await browser.newContext({viewport: {width: 568, height: 320}});
+        try {
+            const page = await context.newPage();
+            await attachLocalRoutes(page);
+            await page.goto("/", {waitUntil: "networkidle"});
+            await page.setViewportSize({width: 320, height: 568});
+
+            await expect.poll(async () => page.evaluate(() => {
+                const h1 = document.querySelector("h1");
+                const hero = h1?.closest("div.relative");
+                const link = hero?.querySelector("a");
+                if (!h1 || !hero || !link) return null;
+                const heroRect = hero.getBoundingClientRect();
+                const h1Rect = h1.getBoundingClientRect();
+                const linkRect = link.getBoundingClientRect();
+                const bottomHit = document.elementFromPoint(
+                    linkRect.left + linkRect.width / 2,
+                    linkRect.bottom - 5
+                );
+                return {
+                    heroHeight: Math.round(heroRect.height),
+                    h1WithinHero: h1Rect.top >= heroRect.top && h1Rect.top >= 0,
+                    linkWithinHero: linkRect.bottom <= heroRect.bottom,
+                    bottomClickable: bottomHit !== null && link.contains(bottomHit),
+                };
+            })).toEqual({
+                heroHeight: 284,
+                h1WithinHero: true,
+                linkWithinHero: true,
+                bottomClickable: true,
+            });
+        } finally {
+            await context.close();
+        }
+    }
+});
+
 test("project card action buttons stay within card borders across tablet, small-laptop, and narrow-phone widths", async ({browser}) => {
     for (const viewport of [
         {width: 1024, height: 768},

@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import IsometricMaze from "@/app/_components/IsometricMaze";
 import {Button} from "@/components/ui/button";
 import {GitHubIcon} from "@/app/_components/GitHubIcon";
@@ -8,27 +8,37 @@ import Link from "next/link";
 import {LinkedinIcon} from "lucide-react";
 
 const HeroBanner = ({heightPercent}: { heightPercent: number }) => {
+    const heroRef = useRef<HTMLDivElement>(null)
     const [height, setHeight] = useState(0)
 
-    // First render is always server side, so we need useEffect to access the window object, as useEffect only runs on client
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- window only exists after mount
-        setHeight((window.innerHeight / 100) * heightPercent)
+        const hero = heroRef.current
+        if (!hero) return
+
+        const syncHeight = () => {
+            setHeight(Math.round(hero.clientHeight))
+        }
+
+        syncHeight()
+
+        const observer = new ResizeObserver(syncHeight)
+        observer.observe(hero)
+        return () => observer.disconnect()
     }, [heightPercent])
-
-    let maze = <></>
-
-    if (height > 0) {
-        maze = <IsometricMaze height={height}/>
-    }
 
     const buttonSizeClass = "h-14 w-14"
 
     return (
-        <div className={"relative"} style={{height: height > 0 ? height : `${heightPercent}vh`}}>
-            <div className={"absolute w-full h-full bg-black opacity-30"}>
+        <div
+            ref={heroRef}
+            className={"relative flex justify-center items-center overflow-hidden"}
+            style={{minHeight: `${heightPercent}vh`}}
+        >
+            <div className={"absolute inset-0"}>
+                {height > 0 && <IsometricMaze height={height}/>}
             </div>
-            <div className={"absolute w-full h-full flex justify-center items-center text-white flex-col"}>
+            <div className={"absolute inset-0 bg-black opacity-30"}/>
+            <div className={"z-10 flex justify-center items-center text-white flex-col py-2"}>
                 <h1 className={"text-5xl block mb-2"}>
                     Dominic Wild
                 </h1>
@@ -50,10 +60,6 @@ const HeroBanner = ({heightPercent}: { heightPercent: number }) => {
                         </Link>
                     </Button>
                 </div>
-            </div>
-
-            <div>
-                {maze}
             </div>
         </div>
     );
