@@ -8,7 +8,8 @@ const images = [
     "nlp.png", "auction_system.gif", "microbit.jpg", "krooza-small.gif", "snooker3.gif",
 ];
 
-async function attachLocalRoutes(page: Page, delayFontMs = 0) {
+async function attachLocalRoutes(page: Page, options: { delayFontMs?: number; blockScripts?: boolean } = {}) {
+    const {delayFontMs = 0, blockScripts = false} = options;
     await page.route("**/*", async route => {
         const url = route.request().url();
         if (url.startsWith(cdnPrefix)) {
@@ -18,6 +19,10 @@ async function attachLocalRoutes(page: Page, delayFontMs = 0) {
                 path: path.join(process.cwd(), "resources", filename),
             });
         } else if (new URL(url).origin === "http://127.0.0.1:36202") {
+            if (blockScripts && url.endsWith(".js")) {
+                await route.abort();
+                return;
+            }
             if (delayFontMs > 0 && url.endsWith(".woff2")) {
                 await new Promise((resolve) => setTimeout(resolve, delayFontMs));
             }
@@ -112,6 +117,24 @@ test.describe("without JavaScript", () => {
     });
 });
 
+test("project descriptions start collapsed before hydration when JavaScript is enabled", async ({browser}) => {
+    const context = await browser.newContext({viewport: {width: 1440, height: 900}});
+    try {
+        const page = await context.newPage();
+        await attachLocalRoutes(page, {blockScripts: true});
+        await page.goto("/", {waitUntil: "load"});
+        const heights = await page.locator('[data-slot="card-content"]').evaluateAll((elements) =>
+            elements.map((el) => el.clientHeight)
+        );
+        expect(heights).toHaveLength(images.length);
+        for (const height of heights) {
+            expect(height).toBeLessThanOrEqual(200);
+        }
+    } finally {
+        await context.close();
+    }
+});
+
 test("expanded project descriptions are not clipped after resize, rotation, or delayed font load", async ({browser}) => {
     const assertNotClipped = async (card: Locator) => {
         const content = card.locator('[data-slot="card-content"]');
@@ -125,7 +148,7 @@ test("expanded project descriptions are not clipped after resize, rotation, or d
         const context = await browser.newContext({viewport: {width: 1440, height: 900}});
         try {
             const page = await context.newPage();
-            await attachLocalRoutes(page, 800);
+            await attachLocalRoutes(page, {delayFontMs: 800});
             await page.goto("/", {waitUntil: "domcontentloaded"});
             await expect(page.getByRole("button", {name: "Read More"}).first()).toBeVisible();
             await page.evaluate(() => document.fonts.ready);
@@ -328,6 +351,9 @@ test("/_next/image does not proxy arbitrary cdn.jsdelivr.net URLs", async ({requ
         const body = await response.text();
         expect(response.status(), `Unexpected response body: ${body}`).toBe(404);
     }
+
+    const localResponse = await request.get(`/_next/image?url=${encodeURIComponent("/light-wool.png")}&w=384&q=75`);
+    expect(localResponse.status()).toBe(404);
 });
 
 test.describe("dark colour scheme", () => {

@@ -57,7 +57,7 @@ const ExpandableContent = ({children}: ExpandableContentProps) => {
         <>
             <CardContent
                 ref={contentRef}
-                className={"flex-grow overflow-hidden transition-all duration-500 ease-in-out relative"}
+                className={"expandable-content flex-grow overflow-hidden transition-all duration-500 ease-in-out relative"}
                 style={{maxHeight}}
             >
                 {!expanded && needsExpansion && (
