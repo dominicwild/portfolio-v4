@@ -1,5 +1,4 @@
 import * as React from "react"
-import Image from "next/image"
 
 import {cn} from "@/lib/utils"
 
@@ -13,31 +12,6 @@ function Card({className, ...props}: React.ComponentProps<"div">) {
             )}
             {...props}
         />
-    )
-}
-
-function CardImage({
-                       className,
-                       src,
-                       alt,
-                       width = 400,
-                       height = 200,
-                       ...props
-                   }: React.ComponentProps<typeof Image>) {
-    return (
-        <div
-            data-slot="card-image"
-            className={cn("relative w-full overflow-hidden rounded-t-xl", className)}
-        >
-            <Image
-                src={src}
-                alt={alt}
-                width={width}
-                height={height}
-                className="object-cover w-full h-full"
-                {...props}
-            />
-        </div>
     )
 }
 
@@ -115,5 +89,4 @@ export {
     CardAction,
     CardDescription,
     CardContent,
-    CardImage,
 }

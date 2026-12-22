@@ -1,9 +1,6 @@
 "use client";
 
 import React, {ReactNode, useEffect, useRef, useState} from "react";
-import {CardContent, CardFooter} from "@/components/ui/card";
-import {Button} from "@/components/ui/button";
-import {ChevronDown} from "lucide-react";
 import "./ExpandableContent.css";
 
 interface ExpandableContentProps {
@@ -55,9 +52,10 @@ const ExpandableContent = ({children}: ExpandableContentProps) => {
 
     return (
         <>
-            <CardContent
+            <div
+                data-slot="card-content"
                 ref={contentRef}
-                className={"expandable-content flex-grow overflow-hidden transition-all duration-500 ease-in-out relative"}
+                className={"px-6 expandable-content flex-grow overflow-hidden transition-[max-height] duration-500 ease-in-out relative"}
                 style={{maxHeight}}
             >
                 {!expanded && needsExpansion && (
@@ -67,21 +65,36 @@ const ExpandableContent = ({children}: ExpandableContentProps) => {
                 <div ref={innerRef}>
                     {children}
                 </div>
-            </CardContent>
+            </div>
             {needsExpansion && (
-                <CardFooter className={"justify-center mt-auto"}>
-                    <Button
-                        variant="outline"
+                <div data-slot="card-footer" className={"flex items-center px-6 [.border-t]:pt-6 justify-center mt-auto"}>
+                    <button
+                        type="button"
+                        data-slot="button"
                         onClick={toggleExpand}
-                        className="w-full flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer group"
+                        className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2 has-[>svg]:px-3 w-full cursor-pointer group"
                     >
                         <span>{expanded ? "Show Less" : "Read More"}</span>
                         <div className={`chevron-float chevron-rotate ${expanded ? "rotated" : ""}`}
                              style={{display: "inline-block"}}>
-                            <ChevronDown className="h-4 w-4"/>
+                            <svg
+                                aria-hidden="true"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="h-4 w-4"
+                            >
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
                         </div>
-                    </Button>
-                </CardFooter>
+                    </button>
+                </div>
             )}
         </>
     );

@@ -6,19 +6,23 @@ import ExpandableContent from "@/app/_components/ExpandableContent";
 import Markdown from "@/app/_components/Markdown";
 import {Button} from "@/components/ui/button";
 import {GitHubIcon} from "@/app/_components/GitHubIcon";
-import Link from "next/link";
 import {ExternalLink} from "lucide-react";
 import {PopoutCard} from "@/app/_components/PopoutCard";
 import LiveIcon from "@/app/_components/LiveIcon";
 
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+    month: "short",
+    year: "numeric",
+});
+
 const GitHubButton = ({link}: { link: string }) => {
     return (
         <Button asChild className={"bg-[#181717] hover:bg-[#24292e] cursor-pointer"}>
-            <Link href={link} target={"_blank"}>
+            <a href={link} target={"_blank"} rel={"noopener noreferrer"}>
                 <GitHubIcon/>
                 Repo
                 <ExternalLink className={"ml-2"}/>
-            </Link>
+            </a>
         </Button>
     )
 }
@@ -26,11 +30,11 @@ const GitHubButton = ({link}: { link: string }) => {
 const LiveDeploymentButton = ({link}: { link: string }) => {
     return (
         <Button asChild className={"bg-[#16a34a] hover:bg-[#15803d] cursor-pointer text-white"}>
-            <Link href={link} target={"_blank"}>
+            <a href={link} target={"_blank"} rel={"noopener noreferrer"}>
                 <LiveIcon fill={"white"}/>
                 Live
                 <ExternalLink className={"ml-2"}/>
-            </Link>
+            </a>
         </Button>
     )
 }
@@ -47,10 +51,7 @@ const Project = ({project}: { project: ProjectData }) => {
         buttons.push(<LiveDeploymentButton link={project.liveDeploymentLink} key={"live"}/>)
     }
 
-    const dateString = new Intl.DateTimeFormat("en-GB", {
-        month: "short",
-        year: "numeric",
-    }).format(project.dateDeveloped);
+    const dateString = dateFormatter.format(project.dateDeveloped);
 
     return (
         <Card className={"lg:w-[31%] md:w-[45%] sm:w-full w-full flex flex-col gap-y-2"} key={project.descriptionFile}>

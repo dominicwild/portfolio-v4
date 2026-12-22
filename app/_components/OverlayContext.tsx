@@ -1,5 +1,4 @@
 "use client"
-import {AnimatePresence, motion} from "motion/react";
 import React, {
     createContext,
     useContext,
@@ -7,14 +6,14 @@ import React, {
     ReactNode,
     useEffect,
     useMemo,
-    ReactElement,
+    useRef,
+    useCallback,
 } from "react";
 import {createPortal} from "react-dom";
 
 type OverlayContextType = {
-    show: (content: ReactNode) => void;
+    show: (content: ReactNode, onHide?: () => void) => void;
     hide: () => void;
-    addOnHideCallback: (func: () => void) => void;
 };
 
 const OverlayContext = createContext<OverlayContextType | null>(null);
@@ -27,69 +26,43 @@ export const useOverlay = () => {
 
 export const OverlayProvider = ({children}: { children: ReactNode }) => {
     const [content, setContent] = useState<ReactNode | null>(null);
-    const [mounted, setMounted] = useState(false);
-    const [onHideCallbacks, setOnHideCallbacks] = useState<(() => void)[]>([])
+    const onHideRef = useRef<(() => void) | null>(null);
 
-    const show = (node: ReactNode) => setContent(node)
+    const hide = useCallback(() => {
+        setContent(null);
+        const callback = onHideRef.current;
+        onHideRef.current = null;
+        callback?.();
+    }, []);
 
-    const values = useMemo(() => {
-        return {
-            show,
-            hide: () => {
-                setContent(null)
-                for (const onHideCallback of onHideCallbacks) {
-                    onHideCallback();
-                }
-            },
-            addOnHideCallback: (func: () => void) => {
-                setOnHideCallbacks((prevOnHideCallbacks) => [
-                    ...prevOnHideCallbacks, func
-                ])
-            }
-        }
-    }, [onHideCallbacks, setOnHideCallbacks])
+    const show = useCallback((node: ReactNode, onHide?: () => void) => {
+        onHideRef.current?.();
+        onHideRef.current = onHide ?? null;
+        setContent(node);
+    }, []);
+
+    const values = useMemo(() => ({show, hide}), [show, hide]);
 
     useEffect(() => {
         if (!content) return;
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
-                values.hide();
+                hide();
             }
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
-    }, [content, values]);
+    }, [content, hide]);
 
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- document.body only exists after mount
-        setMounted(true);
-    }, []);
-
-    let toRender: ReactElement | null = null;
-    if (content) {
-        toRender = (
-            <motion.div
-                className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center transition-all  ease-in-out duration-500"
-                initial={{opacity: 0}}
-                animate={{opacity: 1}}
-                exit={{opacity: 0}}
-                transition={{duration: 0.3}}
-            >
-                <div onClick={values.hide} className="absolute inset-0"/>
+    const portal = content !== null
+        ? createPortal(
+            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center overlay-fade-in">
+                <div onClick={hide} className="absolute inset-0"/>
                 <div className="relative z-10">{content}</div>
-            </motion.div>
-        )
-    }
-
-    const portal = useMemo(() => {
-        if (!mounted) return null;
-        return createPortal(
-            <AnimatePresence>
-                {toRender}
-            </AnimatePresence>,
+            </div>,
             document.body
-        );
-    }, [mounted, content]);
+        )
+        : null;
 
     return (
         <OverlayContext.Provider value={values}>
