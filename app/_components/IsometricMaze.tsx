@@ -28,6 +28,17 @@ type MazeProps = {
     width?: number,
 }
 
+type MazeLayout = {
+    cellSize: number
+    halfCell: number
+    topFaceGradient: CanvasGradient
+    cellCount: number
+    posX: Float32Array
+    posY: Float32Array
+    phase: Float32Array
+    maxHeight: Float32Array
+}
+
 const NeonIsometricMaze = ({height, width}: MazeProps) => {
     const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -35,9 +46,10 @@ const NeonIsometricMaze = ({height, width}: MazeProps) => {
         const canvas = canvasRef.current
         if (!canvas) return
 
-        const ctx = canvas.getContext("2d")
+        const ctx = canvas.getContext("2d", {alpha: false})
         if (!ctx) return
 
+        const parent = canvas.parentElement
         let animationTime = 0
         let lastFrameTime = performance.now()
         let animationFrameId = 0
@@ -45,92 +57,113 @@ const NeonIsometricMaze = ({height, width}: MazeProps) => {
         let canvasOnScreen = false
         let disposed = false
 
-        const sizeCanvas = () => {
-            canvas.width = width ?? window.innerWidth
-            canvas.height = height ?? window.innerHeight
-            const cellSize = Math.min(canvas.width, canvas.height) / CELL_SIZE_DIVISOR
+        const sizeCanvas = (): MazeLayout => {
+            const targetWidth = Math.max(1, Math.round(width ?? parent?.clientWidth ?? window.innerWidth))
+            const targetHeight = Math.max(1, Math.round(height ?? parent?.clientHeight ?? window.innerHeight))
+            canvas.width = targetWidth
+            canvas.height = targetHeight
+            ctx.fillStyle = "#000000"
+            ctx.fillRect(0, 0, targetWidth, targetHeight)
+
+            const cellSize = Math.min(targetWidth, targetHeight) / CELL_SIZE_DIVISOR
+            const halfCell = cellSize / 2
             const topFaceGradient = ctx.createLinearGradient(0, 0, 1, 0)
             topFaceGradient.addColorStop(0, NEON_CYAN)
             topFaceGradient.addColorStop(1, NEON_MAGENTA)
-            return {cellSize, topFaceGradient}
-        }
 
-        let layout = sizeCanvas()
-
-        const handleResize = () => {
-            layout = sizeCanvas()
-            drawMaze()
-        }
-
-        const drawMaze = () => {
-            const {cellSize, topFaceGradient} = layout
-            const gridWidthCells = Math.ceil(canvas.width / cellSize) * GRID_CELL_MULTIPLIER
-            const gridHeightCells = Math.ceil(canvas.height / (cellSize * ISOMETRIC_HEIGHT_RATIO)) * GRID_CELL_MULTIPLIER
+            const gridWidthCells = Math.ceil(targetWidth / cellSize) * GRID_CELL_MULTIPLIER
+            const gridHeightCells = Math.ceil(targetHeight / (cellSize * ISOMETRIC_HEIGHT_RATIO)) * GRID_CELL_MULTIPLIER
             const maxDistance = Math.sqrt(gridWidthCells * gridWidthCells + gridHeightCells * gridHeightCells)
-            const canvasCenterX = canvas.width / 2
-            const canvasCenterY = canvas.height / 2
+            const canvasCenterX = targetWidth / 2
+            const canvasCenterY = targetHeight / 2
             const drawMargin = ctx.lineWidth
 
-            ctx.fillStyle = topFaceGradient
+            const xs: number[] = []
+            const ys: number[] = []
+            const phases: number[] = []
+            const maxHeights: number[] = []
 
             for (let yIndex = -gridHeightCells; yIndex < gridHeightCells; yIndex++) {
                 for (let xIndex = -gridWidthCells; xIndex < gridWidthCells; xIndex++) {
-                    // Calculate isometric position
                     const deltaX = xIndex - yIndex
                     const deltaY = xIndex + yIndex
                     const posX = canvasCenterX + (deltaX * cellSize) / ISOMETRIC_X_FACTOR
                     const posY = canvasCenterY + (deltaY * cellSize) / ISOMETRIC_Y_FACTOR
 
-                    // A cell reaches at most cellSize * 1.5 above posY (raised by up to cellSize) and cellSize / 2 below
                     const offCanvas = posX + cellSize + drawMargin < 0
-                        || posX - drawMargin > canvas.width
-                        || posY + cellSize / 2 + drawMargin < 0
-                        || posY - cellSize * 1.5 - drawMargin > canvas.height
+                        || posX - drawMargin > targetWidth
+                        || posY + halfCell + drawMargin < 0
+                        || posY - cellSize * 1.5 - drawMargin > targetHeight
                     if (offCanvas) continue
 
-                    // Calculate distance from center for animation effect
                     const distanceFromCenter = Math.sqrt(xIndex * xIndex + yIndex * yIndex)
-
-                    // Calculate edge brightness factor (cells fade at edges)
                     const edgeFactor = 1 - distanceFromCenter / maxDistance
-
-                    // Calculate cell height using sine wave for animation
-                    const cellHeight = cellSize * edgeFactor * Math.abs(Math.sin(distanceFromCenter * WAVE_FREQUENCY + animationTime))
-
-                    // Draw the top face of the cell (main colored surface)
-                    ctx.beginPath()
-                    ctx.moveTo(posX, posY - cellHeight)
-                    ctx.lineTo(posX + cellSize / 2, posY - cellSize / 2 - cellHeight)
-                    ctx.lineTo(posX + cellSize, posY - cellHeight)
-                    ctx.lineTo(posX + cellSize, posY)
-                    ctx.lineTo(posX + cellSize / 2, posY + cellSize / 2)
-                    ctx.lineTo(posX, posY)
-                    ctx.closePath()
-
-                    // The shared unit gradient runs from (0, 0) to (1, 0). This rotation-and-scale maps that
-                    // segment onto the cube's top-left to bottom-right corners, which keeps the gradient's
-                    // colour bands perpendicular to it (a non-uniform scale would skew them). The path is
-                    // already in canvas coordinates, so the transform only affects the fill.
-                    ctx.setTransform(cellSize, cellHeight, -cellHeight, cellSize, posX, posY - cellHeight)
-                    ctx.fill()
-                    ctx.resetTransform()
-
-                    // Add outline for additional neon effect
-                    ctx.strokeStyle = NEON_YELLOW
-                    ctx.stroke()
-
-                    // Draw vertical lines to enhance 3D effect
-                    ctx.beginPath()
-                    ctx.moveTo(posX, posY)
-                    ctx.lineTo(posX, posY - cellHeight)
-                    ctx.moveTo(posX + cellSize, posY)
-                    ctx.lineTo(posX + cellSize, posY - cellHeight)
-                    ctx.moveTo(posX + cellSize / 2, posY + cellSize / 2)
-                    ctx.lineTo(posX + cellSize / 2, posY - cellSize / 2 - cellHeight)
-                    ctx.strokeStyle = VERTICAL_LINES_COLOR
-                    ctx.stroke()
+                    xs.push(posX)
+                    ys.push(posY)
+                    phases.push(distanceFromCenter * WAVE_FREQUENCY)
+                    maxHeights.push(cellSize * edgeFactor)
                 }
             }
+
+            return {
+                cellSize,
+                halfCell,
+                topFaceGradient,
+                cellCount: xs.length,
+                posX: Float32Array.from(xs),
+                posY: Float32Array.from(ys),
+                phase: Float32Array.from(phases),
+                maxHeight: Float32Array.from(maxHeights),
+            }
+        }
+
+        let layout = sizeCanvas()
+
+        const drawMaze = () => {
+            const {cellSize, halfCell, topFaceGradient, cellCount, posX, posY, phase, maxHeight} = layout
+
+            ctx.fillStyle = topFaceGradient
+
+            for (let i = 0; i < cellCount; i++) {
+                const x = posX[i]
+                const y = posY[i]
+                const cellHeight = maxHeight[i] * Math.abs(Math.sin(phase[i] + animationTime))
+                const topY = y - cellHeight
+
+                ctx.beginPath()
+                ctx.moveTo(x, topY)
+                ctx.lineTo(x + halfCell, topY - halfCell)
+                ctx.lineTo(x + cellSize, topY)
+                ctx.lineTo(x + cellSize, y)
+                ctx.lineTo(x + halfCell, y + halfCell)
+                ctx.lineTo(x, y)
+                ctx.closePath()
+
+                ctx.setTransform(cellSize, cellHeight, -cellHeight, cellSize, x, topY)
+                ctx.fill()
+                ctx.resetTransform()
+
+                ctx.strokeStyle = NEON_YELLOW
+                ctx.stroke()
+
+                ctx.beginPath()
+                ctx.moveTo(x, y)
+                ctx.lineTo(x, topY)
+                ctx.moveTo(x + cellSize, y)
+                ctx.lineTo(x + cellSize, topY)
+                ctx.moveTo(x + halfCell, y + halfCell)
+                ctx.lineTo(x + halfCell, topY - halfCell)
+                ctx.strokeStyle = VERTICAL_LINES_COLOR
+                ctx.stroke()
+            }
+        }
+
+        const handleResize = () => {
+            const nextWidth = Math.max(1, Math.round(width ?? parent?.clientWidth ?? window.innerWidth))
+            const nextHeight = Math.max(1, Math.round(height ?? parent?.clientHeight ?? window.innerHeight))
+            if (nextWidth === canvas.width && nextHeight === canvas.height) return
+            layout = sizeCanvas()
+            drawMaze()
         }
 
         const animate = (frameTime: DOMHighResTimeStamp) => {
@@ -138,10 +171,11 @@ const NeonIsometricMaze = ({height, width}: MazeProps) => {
             lastFrameTime = frameTime
             animationTime += deltaSeconds * ANIMATION_SPEED
 
-            // Fade the previous frame by the same amount per second regardless of frame rate
             const fadeAlpha = 1 - (1 - BACKGROUND_FADE_PER_REFERENCE_FRAME) ** (deltaSeconds * REFERENCE_FRAME_RATE)
-            ctx.fillStyle = `rgba(0,0,0,${fadeAlpha})`
+            ctx.globalAlpha = fadeAlpha
+            ctx.fillStyle = "#000000"
             ctx.fillRect(0, 0, canvas.width, canvas.height)
+            ctx.globalAlpha = 1
 
             drawMaze()
             animationFrameId = requestAnimationFrame(animate)
@@ -172,6 +206,12 @@ const NeonIsometricMaze = ({height, width}: MazeProps) => {
             syncAnimationToVisibility()
         })
         observer.observe(canvas)
+
+        const resizeObserver = parent ? new ResizeObserver(handleResize) : null
+        if (parent && resizeObserver) {
+            resizeObserver.observe(parent)
+        }
+
         document.addEventListener("visibilitychange", syncAnimationToVisibility)
         window.addEventListener("resize", handleResize)
         drawMaze()
@@ -179,6 +219,7 @@ const NeonIsometricMaze = ({height, width}: MazeProps) => {
         return () => {
             disposed = true
             observer.disconnect()
+            resizeObserver?.disconnect()
             document.removeEventListener("visibilitychange", syncAnimationToVisibility)
             window.removeEventListener("resize", handleResize)
             stopAnimation()
