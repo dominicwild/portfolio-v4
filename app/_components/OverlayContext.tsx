@@ -49,16 +49,14 @@ export const OverlayProvider = ({children}: { children: ReactNode }) => {
         }
     }, [onHideCallbacks, setOnHideCallbacks])
 
+    const dialogRef = React.useRef<HTMLDialogElement>(null);
     useEffect(() => {
-        if (!content) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                values.hide();
-            }
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, [content, values]);
+        if (content) {
+            dialogRef.current?.showModal();
+        } else {
+            dialogRef.current?.close();
+        }
+    }, [content]);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- document.body only exists after mount
@@ -68,16 +66,22 @@ export const OverlayProvider = ({children}: { children: ReactNode }) => {
     let toRender: ReactElement | null = null;
     if (content) {
         toRender = (
-            <motion.div
-                className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center transition-all  ease-in-out duration-500"
+            <motion.dialog
+                ref={dialogRef}
+                aria-label="Project image"
+                onCancel={event => {
+                    event.preventDefault();
+                    values.hide();
+                }}
+                className="fixed inset-0 w-full h-full max-w-none max-h-none bg-black/50 backdrop:bg-transparent flex items-center justify-center transition-all ease-in-out duration-500"
                 initial={{opacity: 0}}
                 animate={{opacity: 1}}
                 exit={{opacity: 0}}
                 transition={{duration: 0.3}}
             >
-                <div onClick={values.hide} className="absolute inset-0"/>
+                <button type="button" aria-label="Close image" onClick={values.hide} className="absolute inset-0 cursor-pointer"/>
                 <div className="relative z-10">{content}</div>
-            </motion.div>
+            </motion.dialog>
         )
     }
 

@@ -55,7 +55,7 @@ const HeroBanner = ({heightPercent}: { heightPercent: number }) => {
                         </Link>
                     </Button>
                     <Button asChild className={`rounded-full ${buttonSizeClass} bg-transparent border !p-0 cursor-pointer`}>
-                        <Link href={"https://www.linkedin.com/in/dominic-wild-563576178/"} target={"_blank"}>
+                        <Link aria-label="LinkedIn" href={"https://www.linkedin.com/in/dominic-wild-563576178/"} target={"_blank"}>
                             <LinkedinIcon className={"!h-8 !w-8"}/>
                         </Link>
                     </Button>
