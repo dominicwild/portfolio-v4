@@ -73,7 +73,7 @@ export const OverlayProvider = ({children}: { children: ReactNode }) => {
                     event.preventDefault();
                     values.hide();
                 }}
-                className="fixed inset-0 w-full h-full max-w-none max-h-none bg-black/50 backdrop:bg-transparent flex items-center justify-center transition-all ease-in-out duration-500"
+                className="fixed inset-0 z-50 w-full h-full max-w-none max-h-none bg-black/50 backdrop:bg-transparent flex items-center justify-center transition-all ease-in-out duration-500"
                 initial={{opacity: 0}}
                 animate={{opacity: 1}}
                 exit={{opacity: 0}}
