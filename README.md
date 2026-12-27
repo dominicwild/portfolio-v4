@@ -25,7 +25,7 @@ use two workers, start a local production server and serve project media from
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The root layout in `app/layout.tsx` loads Montserrat through `next/font/google` and applies it to the body.
 
 ## Learn More
 
