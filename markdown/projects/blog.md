@@ -13,10 +13,3 @@ Switching to static generation solved it—building all pages at build time made
 
 In the end, I had a manual CMS based on markdown files. Each `.md` file was paired with a metadata file to support
 features like tagging, hiding posts, and showing placeholder images.
-
-I made some test articles for development, if you want to see they are:
-
-- [article1](http://blog.dominicwild.com/blogs/article1)
-- [article2](http://blog.dominicwild.com/blogs/article2)
-- [article3](http://blog.dominicwild.com/blogs/article3)
-- [article4 (advanced)](http://blog.dominicwild.com/blogs/article4)
