@@ -203,6 +203,21 @@ test("expanded project descriptions are not clipped after resize, rotation, or d
     }
 });
 
+test("keyboard users can open a project image and return to the same card", async ({page}) => {
+    await page.goto("/");
+    const opener = page.getByRole("button", {name: "View Content"}).first();
+    await page.getByRole("link", {name: "LinkedIn"}).focus();
+    await page.keyboard.press("Tab");
+    await expect(opener).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", {name: "Close image"})).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+});
+
 test("pressing Escape closes the enlarged image overlay", async ({page}) => {
     await page.goto("/");
     const firstCard = page.locator('[data-slot="card"]').first();

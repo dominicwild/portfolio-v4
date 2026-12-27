@@ -45,28 +45,28 @@ export const PopoutCard = ({imageUrl}: { imageUrl: string }) => {
     }
 
     return (
-        <div ref={cardRef} className={"relative group"} onClick={() => {
-            setIsPopout(true)
-            overlay.show(
-                <motion.div
-                    data-slot="card-image"
-                    className={"flex items-center justify-center"}
-                    layoutId={imageUrl}
-                >
-                    <img
-                        src={imageUrl}
-                        className="object-contain max-h-[80vh] max-w-[80vw]"
-                    />
-                </motion.div>
-            )
-        }}>
-            <div
+        <div ref={cardRef} className={"relative group"}>
+            <button type="button" aria-haspopup="dialog" onClick={() => {
+                setIsPopout(true)
+                overlay.show(
+                    <motion.div
+                        data-slot="card-image"
+                        className={"flex items-center justify-center"}
+                        layoutId={imageUrl}
+                    >
+                        <img
+                            src={imageUrl}
+                            className="object-contain max-h-[80vh] max-w-[80vw]"
+                        />
+                    </motion.div>
+                )
+            }}
                 className={`flex text-white justify-center items-center align-middle absolute top-0 left-0 inset-0 
-                w-full h-full  transition-all duration-100 opacity-0 hover:opacity-100 cursor-pointer
+                w-full h-full  transition-all duration-100 opacity-0 hover:opacity-100 focus-visible:opacity-100 cursor-pointer
                  bg-black/50 z-20 rounded-t-xl`}>
 
                 View Content
-            </div>
+            </button>
 
             <div className={"h-[20rem]"}>
                 {imageToRender}
